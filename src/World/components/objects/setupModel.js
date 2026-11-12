@@ -1,12 +1,12 @@
 import { AnimationMixer } from 'https://unpkg.com/three@0.117.0/build/three.module.js';
 
 function setupModel(data) {
-  const model = data.scene.children[0];
-  if (data.animations.length >= 1) {
-    const clip = data.animations[0];
+  const model = data.scene;
+  if (data.animations && data.animations.length >= 1) {
     const mixer = new AnimationMixer(model);
-    const action = mixer.clipAction(clip);
-    action.play();
+    for (const clip of data.animations) {
+      mixer.clipAction(clip).play();
+    }
     model.tick = (delta) => mixer.update(delta);
   }
 

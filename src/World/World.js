@@ -1,75 +1,86 @@
-import {
-  loadObjects
-} from './components/objects/objects.js';
-import {
-  createCamera
-} from './components/camera.js';
-import {
-  createLights
-} from './components/lights.js';
-import {
-  createScene
-} from './components/scene.js';
-
-import {
-  FaceTracker
-} from './components/geometry/geometry.js';
-
-import {
-  createRenderer
-} from './systems/renderer.js';
-import {
-  Resizer
-} from './systems/Resizer.js';
-import {
-  Loop
-} from './systems/Loop.js';
-
-let camera;
-let renderer;
-let scene;
-let loop;
+import { loadObjects, disposeObject } from './components/objects/objects.js';
+import { createCamera } from './components/camera.js';
+import { createLights } from './components/lights.js';
+import { createScene } from './components/scene.js';
+import { FaceTracker } from './components/geometry/geometry.js';
+import { createRenderer } from './systems/renderer.js';
+import { Resizer } from './systems/Resizer.js';
+import { Loop } from './systems/Loop.js';
 
 class World {
   constructor(container) {
-    camera = createCamera(0, 1);
-    renderer = createRenderer();
-    scene = createScene();
-    container.append(renderer.domElement);
+    this.container = container;
+    const width = container.clientWidth || window.innerWidth || 1;
+    const height = container.clientHeight || window.innerHeight || 1;
 
-    const {
-      ambientLight,
-      mainLight
-    } = createLights();
+    this.camera = createCamera([0, 0, 0.5], 43.6, width / height);
+    this.renderer = createRenderer();
+    this.scene = createScene();
+    this.container.append(this.renderer.domElement);
 
-    scene.add(ambientLight, mainLight);
-    loop = new Loop(camera, scene, renderer, new FaceTracker());
-    const resizer = new Resizer(container, camera, renderer, loop);
+    const { ambientLight, mainLight } = createLights();
+    this.scene.add(ambientLight, mainLight);
+
+    this.faceTracker = new FaceTracker();
+    this.loop = new Loop(this.camera, this.scene, this.renderer, this.faceTracker);
+    this.resizer = new Resizer(this.container, this.camera, this.renderer);
+
+    this.currentObject = null;
+    this.loadToken = 0;
   }
 
-  async init() {
-    const object = await loadObjects();
+  async init(objectID = 0) {
+    await Promise.all([this.setObject(objectID), this.loop.init()]);
+  }
 
-    if (typeof (object.tick) == "function") {
-      loop.updatables.push(object);
+  async setObject(objectID) {
+    const token = ++this.loadToken;
+    const nextObject = await loadObjects(objectID);
+
+    if (token !== this.loadToken) {
+      disposeObject(nextObject);
+      return;
     }
-    scene.add(object);
-    await loop.init();
+
+    this.clearCurrentObject();
+    this.currentObject = nextObject;
+
+    if (typeof nextObject.tick === 'function') {
+      this.loop.updatables.push(nextObject);
+    }
+    this.scene.add(nextObject);
+  }
+
+  clearCurrentObject() {
+    if (!this.currentObject) {
+      return;
+    }
+    this.scene.remove(this.currentObject);
+    this.loop.updatables = this.loop.updatables.filter((item) => item !== this.currentObject);
+    disposeObject(this.currentObject);
+    this.currentObject = null;
   }
 
   render() {
-    renderer.render(scene, camera);
+    this.renderer.render(this.scene, this.camera);
   }
 
   start() {
-    loop.start();
+    this.loop.start();
   }
 
   stop() {
-    loop.stop();
+    this.loop.stop();
+  }
+
+  dispose() {
+    this.loadToken += 1;
+    this.loop.dispose();
+    this.resizer.dispose();
+    this.clearCurrentObject();
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
   }
 }
 
-export {
-  World
-};
+export { World };
