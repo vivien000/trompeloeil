@@ -7,6 +7,7 @@ import { DEFAULT_DISTANCE, FaceTracker } from './components/geometry/geometry.js
 import { createRenderer } from './systems/renderer.js';
 import { Resizer } from './systems/Resizer.js';
 import { Loop } from './systems/Loop.js';
+import { PointerController } from './systems/PointerController.js';
 
 class World {
   constructor(container, { showRoom = true } = {}) {
@@ -29,6 +30,12 @@ class World {
 
     this.faceTracker = new FaceTracker();
     this.loop = new Loop(this.camera, this.scene, this.renderer, this.faceTracker);
+
+    this.pointerController = new PointerController(this.container, (x, y, z) => {
+      this.loop.setEyePosition(x, y, z);
+    });
+    this.loop.updatables.push(this.pointerController);
+
     this.resizer = new Resizer(this.container, this.camera, this.renderer);
     this.resizer.onResize = (nextAspect) => {
       this.room.updateAspect(nextAspect);
@@ -54,7 +61,7 @@ class World {
 
     if (token !== this.loadToken) {
       disposeObject(nextObject);
-      return;
+      return false;
     }
 
     this.clearCurrentObject();
@@ -64,6 +71,40 @@ class World {
       this.loop.updatables.push(nextObject);
     }
     this.scene.add(nextObject);
+    return true;
+  }
+
+  setPointerMode(enabled) {
+    const active = Boolean(enabled);
+    this.loop.manualTrackingActive = active;
+    this.pointerController.setEnabled(active);
+  }
+
+  isPointerMode() {
+    return this.loop.manualTrackingActive;
+  }
+
+  async retryCamera() {
+    const ready = await this.faceTracker.retryCamera();
+    if (ready) {
+      this.setPointerMode(false);
+    }
+    return ready;
+  }
+
+  setDynamicDepth(enabled) {
+    this.faceTracker.setDistanceMethod(enabled ? 3 : 0);
+    if (!enabled && !this.loop.manualTrackingActive) {
+      this.loop.setEyePosition(
+        this.camera.position.x,
+        this.camera.position.y,
+        DEFAULT_DISTANCE
+      );
+    }
+  }
+
+  isDynamicDepth() {
+    return this.faceTracker.distanceMethod !== 0 && !this.faceTracker.blaze;
   }
 
   setRoomVisible(visible) {
@@ -75,6 +116,10 @@ class World {
   }
 
   calibrate() {
+    if (this.loop.manualTrackingActive) {
+      this.pointerController.reset();
+      return true;
+    }
     const calibrated = this.faceTracker.calibrate();
     this.loop.setEyePosition(0, 0, DEFAULT_DISTANCE);
     return calibrated;
@@ -104,6 +149,7 @@ class World {
 
   dispose() {
     this.loadToken += 1;
+    this.pointerController.dispose();
     this.loop.dispose();
     this.resizer.dispose();
     this.clearCurrentObject();

@@ -2,9 +2,9 @@
 <html lang="en">
 
 <head>
-  <title>3D In Your Browser</title>
-
+  <title>Trompe-l'œil — 3D Head-Coupled Perspective in Your Browser</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulating 3D depth perception via motion parallax, off-axis projection, and real-time on-device face tracking.">
   <meta charset="UTF-8" />
   <link href="./styles/main.css" rel="stylesheet" type="text/css">
   <script type="importmap">
@@ -19,22 +19,63 @@
 </head>
 
 <body>
-  <div id="scene-container">
-    <!-- Our <canvas> will be inserted here -->
-  </div>
-  <div id="controls" style="visibility:hidden">
-    <div style="z-index: 1; color:white; position: absolute; top: 20px; width: 100%; text-align: center; font-family: sans-serif">A 3D image with just a browser and a webcam<br>Press "C" to only keep the 3D image</div>
-    <div id="video-container" style="position:absolute; left:0; bottom:0;">
-      <video autoplay playsinline muted style="width:200px; margin:10px;" id="video"></video>
-    </div>
-    <div style="z-index: 1; position:absolute; top:0; right: 0; margin: 20px;">
-      <select id="object" aria-label="Select 3D model">
-        <option value="0">Spaceship</option>
-        <option value="1">Parrot</option>
-        <option value="2">Van Gogh</option>
-      </select>
+  <div id="scene-container" role="region" aria-label="Interactive 3D motion parallax viewport"></div>
+
+  <div id="loader-pill" class="glass-panel loader-pill" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span id="loader-text">Loading 3D scene…</span>
+    <div class="progress-track" aria-hidden="true">
+      <div id="loader-bar" class="progress-fill"></div>
     </div>
   </div>
+
+  <div id="controls" class="hud">
+    <header class="hud-header glass-panel">
+      <div class="hud-title-row">
+        <span id="status-dot" class="status-dot status-initializing" aria-hidden="true"></span>
+        <span id="status-label" class="status-label">Initializing face tracking…</span>
+      </div>
+      <div class="hud-subtitle">
+        On-device 3D parallax • Video never leaves your browser • Press <kbd>C</kbd> to hide UI
+      </div>
+    </header>
+
+    <div class="hud-toolbar glass-panel" role="toolbar" aria-label="Scene controls">
+      <div class="control-group">
+        <label for="object" class="sr-only">3D Model</label>
+        <select id="object" aria-label="Select 3D model">
+          <option value="0">Spaceship</option>
+          <option value="1">Parrot</option>
+          <option value="2">Van Gogh</option>
+        </select>
+      </div>
+
+      <button type="button" id="btn-room" class="hud-btn" aria-pressed="true" title="Toggle 3D reference room grid (G)">
+        Room Grid
+      </button>
+
+      <button type="button" id="btn-depth" class="hud-btn" aria-pressed="false" title="Toggle dynamic Z-distance tracking (D)">
+        3D Depth
+      </button>
+
+      <button type="button" id="btn-calibrate" class="hud-btn" title="Recenter neutral viewing angle (R)">
+        Recenter
+      </button>
+
+      <button type="button" id="btn-mode" class="hud-btn" title="Switch between webcam face tracking and pointer parallax">
+        Pointer Mode
+      </button>
+    </div>
+
+    <div id="video-container" class="video-card glass-panel">
+      <video autoplay playsinline muted id="video" aria-label="Mirrored webcam preview"></video>
+    </div>
+  </div>
+
+  <button type="button" id="btn-toggle-ui" class="toggle-ui-btn glass-panel" aria-label="Toggle interface visibility (C)" title="Show / hide interface (C)">
+    Hide UI
+  </button>
+
   <script type="module" src="./src/main.js"></script>
 </body>
 

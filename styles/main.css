@@ -1,18 +1,319 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
-  /* remove margins and scroll bars */
   margin: 0;
   overflow: hidden;
+  background-color: #282828;
+  color: #f3f4f6;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
 }
 
 #scene-container {
-  /* tell our scene container to take up the full page */
-  position: absolute;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
-
-  /*
-    Set the container's background color to the same as the scene's
-    background to prevent flashing on load
-  */
   background-color: #282828;
+  touch-action: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.glass-panel {
+  background: rgba(22, 24, 30, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+/* Loading pill */
+.loader-pill {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 22px;
+  min-width: 220px;
+  font-size: 13px;
+  color: #e5e7eb;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.loader-pill.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #7aa2f7;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.progress-track {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  background: #7aa2f7;
+  transition: width 0.15s ease;
+}
+
+/* HUD layout */
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.hud.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.hud-header {
+  pointer-events: auto;
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 10px 14px;
+  max-width: calc(100vw - 32px);
+}
+
+.hud-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f9fafb;
+}
+
+.hud-subtitle {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: rgba(229, 231, 235, 0.72);
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #f3f4f6;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-initializing {
+  background-color: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+}
+
+.status-tracking {
+  background-color: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+}
+
+.status-pointer {
+  background-color: #60a5fa;
+  box-shadow: 0 0 8px rgba(96, 165, 250, 0.7);
+}
+
+/* Controls toolbar */
+.hud-toolbar {
+  pointer-events: auto;
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+
+select,
+.hud-btn,
+.toggle-ui-btn {
+  appearance: none;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #e5e7eb;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 6px 11px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+select {
+  padding-right: 26px;
+  background-image: linear-gradient(45deg, transparent 50%, #9ca3af 50%),
+    linear-gradient(135deg, #9ca3af 50%, transparent 50%);
+  background-position: calc(100% - 13px) 52%, calc(100% - 8px) 52%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+select option {
+  background-color: #1c1e26;
+  color: #f3f4f6;
+}
+
+select:hover,
+.hud-btn:hover,
+.toggle-ui-btn:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+select:focus-visible,
+.hud-btn:focus-visible,
+.toggle-ui-btn:focus-visible {
+  outline: 2px solid #7aa2f7;
+  outline-offset: 2px;
+}
+
+.hud-btn[aria-pressed="true"] {
+  background: rgba(122, 162, 247, 0.24);
+  border-color: rgba(122, 162, 247, 0.55);
+  color: #dbeafe;
+}
+
+.hud-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Webcam preview card */
+.video-card {
+  pointer-events: auto;
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 4px;
+  overflow: hidden;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.video-card.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+}
+
+#video {
+  display: block;
+  width: 176px;
+  height: auto;
+  border-radius: 8px;
+  transform: scaleX(-1);
+  background: #111;
+}
+
+/* Persistent UI toggle button (accessible on touch devices too) */
+.toggle-ui-btn {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 15;
+  padding: 7px 12px;
+  background: rgba(22, 24, 30, 0.72);
+}
+
+body.ui-hidden .toggle-ui-btn {
+  opacity: 0.22;
+}
+
+body.ui-hidden .toggle-ui-btn:hover,
+body.ui-hidden .toggle-ui-btn:focus-visible {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .hud-header {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    padding: 8px 12px;
+  }
+
+  .hud-subtitle {
+    display: none;
+  }
+
+  .hud-toolbar {
+    top: auto;
+    bottom: 56px;
+    left: 10px;
+    right: 10px;
+    justify-content: center;
+  }
+
+  .video-card {
+    top: 56px;
+    left: 10px;
+    bottom: auto;
+  }
+
+  #video {
+    width: 112px;
+  }
+
+  .toggle-ui-btn {
+    right: 10px;
+    bottom: 10px;
+  }
 }
