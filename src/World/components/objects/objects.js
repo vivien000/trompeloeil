@@ -1,4 +1,5 @@
-import { GLTFLoader } from 'https://unpkg.com/three@0.117.0/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 import { setupModel } from './setupModel.js';
 
@@ -20,9 +21,15 @@ const MODEL_CONFIGS = {
   },
 };
 
+function createConfiguredLoader() {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  return loader;
+}
+
 async function loadObjects(objectID = 0, onProgress) {
   const config = MODEL_CONFIGS[objectID] || MODEL_CONFIGS[0];
-  const loader = new GLTFLoader();
+  const loader = createConfiguredLoader();
   const data = await loader.loadAsync(config.url, onProgress);
   const object = setupModel(data);
   object.scale.setScalar(config.scale);

@@ -1,6 +1,4 @@
-import { Clock } from 'https://unpkg.com/three@0.117.0/build/three.module.js';
-
-const TRACKING_INTERVAL_MS = 30;
+const TRACKING_INTERVAL_MS = 25;
 
 class Loop {
   constructor(camera, scene, renderer, faceTracker) {
@@ -8,8 +6,8 @@ class Loop {
     this.scene = scene;
     this.renderer = renderer;
     this.faceTracker = faceTracker;
-    this.clock = new Clock();
     this.updatables = [];
+    this.lastFrameTime = null;
     this.lastUpdate = 0;
     this.isUpdating = false;
     this.isRunning = false;
@@ -55,21 +53,27 @@ class Loop {
 
   start() {
     this.isRunning = true;
-    this.clock.start();
-    this.renderer.setAnimationLoop(() => {
+    this.lastFrameTime = null;
+    this.renderer.setAnimationLoop((timestamp) => {
+      const delta =
+        this.lastFrameTime !== null
+          ? Math.min((timestamp - this.lastFrameTime) / 1000, 0.1)
+          : 0;
+      this.lastFrameTime = timestamp;
+
       this.maybeUpdateCameraParameters();
-      this.tick();
+      this.tick(delta);
       this.renderer.render(this.scene, this.camera);
     });
   }
 
   stop() {
     this.isRunning = false;
+    this.lastFrameTime = null;
     this.renderer.setAnimationLoop(null);
   }
 
-  tick() {
-    const delta = this.clock.getDelta();
+  tick(delta) {
     for (const object of this.updatables) {
       object.tick(delta);
     }

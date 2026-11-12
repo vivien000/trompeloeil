@@ -29,9 +29,10 @@ async function main() {
 
   const container = document.querySelector('#scene-container');
   const world = new World(container);
+  window.__world = world;
 
-  await world.init(initialObjectId);
   world.start();
+  await world.init(initialObjectId);
 
   selector.addEventListener('change', async () => {
     const nextObjectId = Number.parseInt(selector.value, 10);

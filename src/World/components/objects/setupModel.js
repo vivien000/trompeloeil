@@ -1,4 +1,4 @@
-import { AnimationMixer } from 'https://unpkg.com/three@0.117.0/build/three.module.js';
+import { AnimationMixer } from 'three';
 
 function setupModel(data) {
   const model = data.scene;

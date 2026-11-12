@@ -1,10 +1,10 @@
-import { WebGLRenderer } from 'https://unpkg.com/three@0.117.0/build/three.module.js';
+import { ACESFilmicToneMapping, SRGBColorSpace, WebGLRenderer } from 'three';
 
 function createRenderer() {
-  const renderer = new WebGLRenderer({ antialias: true });
-
-  renderer.physicallyCorrectLights = true;
-
+  const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
   return renderer;
 }
 

@@ -30,7 +30,12 @@ class World {
   }
 
   async init(objectID = 0) {
-    await Promise.all([this.setObject(objectID), this.loop.init()]);
+    const objectPromise = this.setObject(objectID);
+    const trackerPromise = this.loop.init().catch((err) => {
+      console.warn('Face tracker initialization failed:', err);
+    });
+    await objectPromise;
+    return trackerPromise;
   }
 
   async setObject(objectID) {

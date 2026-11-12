@@ -1,10 +1,8 @@
-import { Color, Scene } from 'https://unpkg.com/three@0.117.0/build/three.module.js';
+import { Color, Scene } from 'three';
 
 function createScene() {
   const scene = new Scene();
-
   scene.background = new Color('#282828');
-
   return scene;
 }
 

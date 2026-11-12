@@ -1,24 +1,21 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-  <!-- Global site tag (gtag.js) - Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-C0Q8V7CMP9"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-
-    function gtag() {
-      dataLayer.push(arguments);
-    }
-    gtag('js', new Date());
-
-    gtag('config', 'G-C0Q8V7CMP9');
-  </script>
   <title>3D In Your Browser</title>
 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta charset="UTF-8" />
   <link href="./styles/main.css" rel="stylesheet" type="text/css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+        "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs"
+      }
+    }
+  </script>
 </head>
 
 <body>
@@ -28,26 +25,18 @@
   <div id="controls" style="visibility:hidden">
     <div style="z-index: 1; color:white; position: absolute; top: 20px; width: 100%; text-align: center; font-family: sans-serif">A 3D image with just a browser and a webcam<br>Press "C" to only keep the 3D image</div>
     <div id="video-container" style="position:absolute; left:0; bottom:0;">
-      <video autoplay="true" style="width:200px; margin:10px;" id="video">
-      </video>
+      <video autoplay playsinline muted style="width:200px; margin:10px;" id="video"></video>
     </div>
     <div style="z-index: 1; position:absolute; top:0; right: 0; margin: 20px;">
-      <select id="object">
+      <select id="object" aria-label="Select 3D model">
         <option value="0">Spaceship</option>
         <option value="1">Parrot</option>
         <option value="2">Van Gogh</option>
       </select>
     </div>
   </div>
+  <script type="module" src="./src/main.js"></script>
 </body>
-
-<script src="https://unpkg.com/@tensorflow/tfjs-core@2.4.0/dist/tf-core.js"></script>
-<script src="https://unpkg.com/@tensorflow/tfjs-converter@2.4.0/dist/tf-converter.js"></script>
-<script src="https://unpkg.com/@tensorflow/tfjs-backend-webgl@2.4.0/dist/tf-backend-webgl.js"></script>
-<script src="https://unpkg.com/@tensorflow-models/face-landmarks-detection@0.0.1/dist/face-landmarks-detection.js">
-</script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface"></script>
-<script type="module" src="./src/main.js"></script>
 
 </html>
 <!-- Cf. https://github.com/vivien000/trompeloeil for a write-up and the credits -->
