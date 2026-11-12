@@ -144,12 +144,14 @@ class FaceTracker {
   }
 
   async initDetector() {
-    if (
+    const canUseWorker =
       this.useWorker &&
+      window.location.protocol !== 'file:' &&
       typeof Worker !== 'undefined' &&
       typeof OffscreenCanvas !== 'undefined' &&
-      typeof createImageBitmap === 'function'
-    ) {
+      typeof createImageBitmap === 'function';
+
+    if (canUseWorker) {
       try {
         await this.initWorkerDetector();
         return true;

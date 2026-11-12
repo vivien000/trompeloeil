@@ -3,23 +3,30 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 import { setupModel } from './setupModel.js';
 
+const REMOTE_BASE_URL = 'https://vivien000.github.io/trompeloeil/';
+
 const MODEL_CONFIGS = {
   0: {
-    url: './models/tie.glb',
+    file: 'models/tie.glb',
     scale: 0.00002,
     position: [0, 0, -0.05],
   },
   1: {
-    url: './models/parrot.glb',
+    file: 'models/parrot.glb',
     scale: 0.15,
     position: [0, 0, -0.02],
   },
   2: {
-    url: './models/vangogh.glb',
+    file: 'models/vangogh.glb',
     scale: 0.2,
     position: [0, -0.3, -0.5],
   },
 };
+
+function resolveModelUrl(file) {
+  const base = window.location.protocol === 'file:' ? REMOTE_BASE_URL : './';
+  return `${base}${file}`;
+}
 
 function createConfiguredLoader() {
   const loader = new GLTFLoader();
@@ -30,7 +37,7 @@ function createConfiguredLoader() {
 async function loadObjects(objectID = 0, onProgress) {
   const config = MODEL_CONFIGS[objectID] || MODEL_CONFIGS[0];
   const loader = createConfiguredLoader();
-  const data = await loader.loadAsync(config.url, onProgress);
+  const data = await loader.loadAsync(resolveModelUrl(config.file), onProgress);
   const object = setupModel(data);
   object.scale.setScalar(config.scale);
   object.position.set(...config.position);

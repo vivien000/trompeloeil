@@ -45,13 +45,16 @@ class World {
     this.loadToken = 0;
   }
 
-  async init(objectID = 0, { onModelProgress } = {}) {
-    const objectPromise = this.setObject(objectID, onModelProgress);
-    const trackerPromise = this.loop.init().catch((err) => {
+  initTracker() {
+    return this.loop.init().catch((err) => {
       console.warn('Face tracker initialization failed:', err);
       return false;
     });
-    await objectPromise;
+  }
+
+  async init(objectID = 0, { onModelProgress } = {}) {
+    const trackerPromise = this.initTracker();
+    await this.setObject(objectID, onModelProgress);
     return trackerPromise;
   }
 

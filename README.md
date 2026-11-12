@@ -6,7 +6,7 @@
 
 ## Usage
 
-Launch the [demo](https://vivien000.github.io/trompeloeil/) in any modern desktop or mobile browser. If no webcam is available (or camera permission is declined), the app automatically falls back to interactive mouse, touch, or device-tilt parallax.
+Launch the [demo](https://vivien000.github.io/trompeloeil/) in any modern desktop or mobile browser. To run locally, either open `index.html` directly or serve the folder over HTTP (e.g. `python3 -m http.server 8000`) to use the local Meshopt/WebP-compressed `.glb` assets and Web Worker face-tracking pipeline. If no webcam is available (or camera permission is declined), the app automatically falls back to interactive mouse, touch, or device-tilt parallax.
 
 ### Controls & Keyboard Shortcuts
 

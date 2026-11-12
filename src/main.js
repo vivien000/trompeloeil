@@ -105,8 +105,15 @@ async function main() {
   showLoader('Loading 3D model…', 0.1);
   world.start();
 
-  const trackerPromise = world.init(initialObjectId, { onModelProgress });
-  hideLoader();
+  const trackerPromise = world.initTracker();
+
+  try {
+    await world.setObject(initialObjectId, onModelProgress);
+    hideLoader();
+  } catch (err) {
+    console.error('Failed to load initial 3D model:', err);
+    showLoader('Failed to load 3D model. Check your network connection.', 0);
+  }
 
   trackerPromise.then((cameraReady) => {
     if (cameraReady) {
@@ -180,10 +187,12 @@ async function main() {
     }
     showLoader('Loading 3D model…', 0.05);
     try {
-      await world.setObject(nextObjectId, onModelProgress);
+      const applied = await world.setObject(nextObjectId, onModelProgress);
+      if (applied !== false) {
+        hideLoader();
+      }
     } catch (err) {
       console.error('Failed to switch 3D model:', err);
-    } finally {
       hideLoader();
     }
   });
@@ -211,4 +220,8 @@ async function main() {
 
 main().catch((err) => {
   console.error(err);
+  const loaderText = document.querySelector('#loader-text');
+  if (loaderText) {
+    loaderText.textContent = `Initialization error: ${err?.message || err}`;
+  }
 });

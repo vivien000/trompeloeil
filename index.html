@@ -76,7 +76,25 @@
     Hide UI
   </button>
 
-  <script type="module" src="./src/main.js"></script>
+  <script>
+    (function () {
+      const script = document.createElement('script');
+      if (window.location.protocol === 'file:') {
+        script.src = './src/file-fallback.js';
+      } else {
+        script.type = 'module';
+        script.src = './src/main.js';
+      }
+      script.onerror = function () {
+        const text = document.getElementById('loader-text');
+        if (text) {
+          text.textContent =
+            'Failed to load scripts. Try serving this folder via HTTP (e.g. python3 -m http.server).';
+        }
+      };
+      document.body.appendChild(script);
+    })();
+  </script>
 </body>
 
 </html>
