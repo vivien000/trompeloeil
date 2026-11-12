@@ -1,3 +1,5 @@
+import { Point3DOneEuroFilter } from './oneEuroFilter.js';
+
 const MAX_WIDTH = 1280;
 const FOCAL_LENGTH = 1430;
 const DFOV = Math.PI / 3;
@@ -5,7 +7,6 @@ const DEFAULT_DISTANCE = 0.5;
 const IRIS_SIZE = 0.0117;
 const NUM_KEYPOINTS = 468;
 const NUM_IRIS_KEYPOINTS = 5;
-const HALF_DIAGONAL = 0.2;
 
 const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm';
 const FACE_LANDMARKER_MODEL_URL =
@@ -78,9 +79,18 @@ class FaceTracker {
     this.cameraError = null;
     this.backendMode = 'none';
 
-    this.angle1 = 0;
-    this.angle2 = 0;
-    this.distance = DEFAULT_DISTANCE;
+    this.rawAngle1 = 0;
+    this.rawAngle2 = 0;
+    this.angleOffset1 = 0;
+    this.angleOffset2 = 0;
+    this.hasSeenFace = false;
+
+    this.positionFilter = new Point3DOneEuroFilter({
+      xyMinCutoff: 1.4,
+      xyBeta: 12.0,
+      zMinCutoff: 0.7,
+      zBeta: 3.5,
+    });
   }
 
   async init() {
@@ -92,6 +102,45 @@ class FaceTracker {
     this.isReady = Boolean(
       detectorReady && this.stream && this.width > 0 && this.height > 0
     );
+    return this.isReady;
+  }
+
+  async retryCamera() {
+    if (this.stream) {
+      for (const track of this.stream.getTracks()) {
+        track.stop();
+      }
+      this.stream = null;
+    }
+    const camOk = await this.initCamera();
+    const detectorOk = Boolean(this.worker || this.mainThreadDetector) || (await this.initDetector());
+    this.isReady = Boolean(detectorOk && camOk && this.width > 0 && this.height > 0);
+    this.positionFilter.reset();
+    return this.isReady;
+  }
+
+  setDistanceMethod(method) {
+    this.distanceMethod = method;
+    this.positionFilter.z.reset();
+  }
+
+  calibrate() {
+    if (!this.hasSeenFace) {
+      this.angleOffset1 = 0;
+      this.angleOffset2 = 0;
+      this.positionFilter.reset();
+      return false;
+    }
+    this.angleOffset1 = this.rawAngle1;
+    this.angleOffset2 = this.rawAngle2;
+    this.positionFilter.reset();
+    return true;
+  }
+
+  resetCalibration() {
+    this.angleOffset1 = 0;
+    this.angleOffset2 = 0;
+    this.positionFilter.reset();
   }
 
   async initDetector() {
@@ -375,37 +424,29 @@ class FaceTracker {
     return features.metricDistance || DEFAULT_DISTANCE;
   }
 
-  async getLocation() {
+  async getEyePosition() {
     const features = await this.detectFeatures();
     if (!features) {
       return null;
     }
 
-    const d = this.computeDistance(features);
-    const angle1 = Math.atan((2 * features.centerXNorm - 1) * Math.tan(this.hfov / 2));
-    const angle2 = Math.atan((2 * features.centerYNorm - 1) * Math.tan(this.vfov / 2));
+    const rawDist = Math.min(Math.max(this.computeDistance(features), 0.18), 2.0);
+    const rawAngle1 = Math.atan((2 * features.centerXNorm - 1) * Math.tan(this.hfov / 2));
+    const rawAngle2 = Math.atan((2 * features.centerYNorm - 1) * Math.tan(this.vfov / 2));
 
-    return [angle1, angle2, d];
-  }
+    this.rawAngle1 = rawAngle1;
+    this.rawAngle2 = rawAngle2;
+    this.hasSeenFace = true;
 
-  async getCameraParameters() {
-    const result = await this.getLocation();
-    if (result === null) {
-      return null;
-    }
+    const adjAngle1 = rawAngle1 - this.angleOffset1;
+    const adjAngle2 = rawAngle2 - this.angleOffset2;
 
-    const [angle1, angle2, dist] = result;
-    this.angle1 = angle1;
-    this.angle2 = angle2;
-    this.distance = dist;
+    const tan1 = -Math.tan(adjAngle1);
+    const tan2 = -Math.tan(adjAngle2);
+    const rawZ = Math.sqrt((rawDist * rawDist) / (1 + tan1 * tan1 + tan2 * tan2));
+    const rawPos = [rawZ * tan1, rawZ * tan2, rawZ];
 
-    const d = this.distance;
-    const tan1 = -Math.tan(this.angle1);
-    const tan2 = -Math.tan(this.angle2);
-    const z = Math.sqrt((d * d) / (1 + tan1 * tan1 + tan2 * tan2));
-    const cameraPosition = [z * tan1, z * tan2, z];
-    const verticalFov = (180 / Math.PI) * 2 * Math.atan(HALF_DIAGONAL / d);
-    return [cameraPosition, verticalFov];
+    return this.positionFilter.filter(rawPos, performance.now());
   }
 
   terminateWorker() {
@@ -440,4 +481,4 @@ class FaceTracker {
   }
 }
 
-export { FaceTracker };
+export { DEFAULT_DISTANCE, FaceTracker };

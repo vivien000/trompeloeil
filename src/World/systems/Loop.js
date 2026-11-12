@@ -1,4 +1,6 @@
-const TRACKING_INTERVAL_MS = 25;
+import { updateOffAxisProjection } from '../components/camera.js';
+
+const TRACKING_INTERVAL_MS = 20;
 
 class Loop {
   constructor(camera, scene, renderer, faceTracker) {
@@ -11,14 +13,21 @@ class Loop {
     this.lastUpdate = 0;
     this.isUpdating = false;
     this.isRunning = false;
+    this.manualTrackingActive = false;
+    this.onTrackingUpdate = null;
   }
 
   async init() {
-    await this.faceTracker.init();
+    return this.faceTracker.init();
+  }
+
+  setEyePosition(x, y, z) {
+    this.camera.position.set(x, y, z);
+    updateOffAxisProjection(this.camera);
   }
 
   maybeUpdateCameraParameters() {
-    if (this.isUpdating || !this.faceTracker.isReady) {
+    if (this.manualTrackingActive || this.isUpdating || !this.faceTracker.isReady) {
       return;
     }
     const now = performance.now();
@@ -30,17 +39,18 @@ class Loop {
     this.lastUpdate = now;
 
     this.faceTracker
-      .getCameraParameters()
-      .then((result) => {
-        if (!this.isRunning || result === null) {
+      .getEyePosition()
+      .then((eyePosition) => {
+        if (!this.isRunning || this.manualTrackingActive) {
           return;
         }
-        const [cameraPosition, fov] = result;
-        this.camera.position.set(cameraPosition[0], cameraPosition[1], cameraPosition[2]);
-        this.camera.lookAt(0, 0, 0);
-        if (this.camera.fov !== fov) {
-          this.camera.fov = fov;
-          this.camera.updateProjectionMatrix();
+        if (eyePosition !== null) {
+          this.setEyePosition(eyePosition[0], eyePosition[1], eyePosition[2]);
+          if (this.onTrackingUpdate) {
+            this.onTrackingUpdate(true);
+          }
+        } else if (this.onTrackingUpdate) {
+          this.onTrackingUpdate(false);
         }
       })
       .catch((err) => {

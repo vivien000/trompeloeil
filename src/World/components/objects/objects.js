@@ -34,6 +34,12 @@ async function loadObjects(objectID = 0, onProgress) {
   const object = setupModel(data);
   object.scale.setScalar(config.scale);
   object.position.set(...config.position);
+  object.traverse((node) => {
+    if (node.isMesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+    }
+  });
   return object;
 }
 
